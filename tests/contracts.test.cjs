@@ -173,19 +173,8 @@ test('producer CI validates the library on main and pull requests', () => {
   assert.equal(actionlint.with.shellcheck, 'false');
   assert.equal(actionlint.with.pyflakes, 'false');
   const renovate = JSON.parse(readFileSync('renovate.json', 'utf8'));
-  const actionlintManager = renovate.customManagers.find(manager =>
-    manager.description.includes('actionlint CLI'),
-  );
-  assert.ok(actionlintManager, 'Renovate must update the actionlint CLI pin');
-  assert.equal(actionlintManager.datasourceTemplate, 'github-releases');
-  const actionlintPin = new RegExp(actionlintManager.matchStrings[0]).exec(
-    readFileSync('.github/workflows/validate.yml', 'utf8'),
-  );
-  assert.equal(actionlintPin?.groups.depName, 'rhysd/actionlint');
-  assert.equal(
-    actionlintPin?.groups.currentValue,
-    actionlint.with.version,
-  );
+  assert.deepEqual(renovate.extends, ['github>Gildraen/renovate-config#1.1.0']);
+  assert.equal(renovate.customManagers, undefined);
   for (const command of ['npm ci', 'task validate && task test']) {
     const step = workflow.jobs.validate.steps.find(step => step.run === command);
     assert.ok(step, `Producer CI must run ${command}`);
