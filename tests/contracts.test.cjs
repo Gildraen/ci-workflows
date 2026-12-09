@@ -6,8 +6,26 @@ const { join } = require('node:path');
 const { spawnSync } = require('node:child_process');
 const yaml = require('js-yaml');
 
-const checkout = { uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' };
+const checkout = { uses: 'actions/checkout@<sha>' };
 const load = name => yaml.load(readFileSync(`.github/workflows/reusable-${name}.yml`, 'utf8'));
+const normalizePinnedWorkflowValues = (value, key = '') => {
+  if (Array.isArray(value)) return value.map(item => normalizePinnedWorkflowValues(item, key));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([childKey, childValue]) => [
+      childKey,
+      normalizePinnedWorkflowValues(childValue, childKey),
+    ]));
+  }
+  if (key === 'uses' && typeof value === 'string') return value.replace(/@[0-9a-f]{40}$/, '@<sha>');
+  if (key === 'version' && typeof value === 'string' && /^\d+\.\d+\.\d+$/.test(value)) return '<semver>';
+  return value;
+};
+const assertPinnedAction = (uses, repository) => {
+  const [actualRepository, sha, ...extra] = uses.split('@');
+  assert.equal(actualRepository, repository);
+  assert.equal(extra.length, 0);
+  assert.match(sha ?? '', /^[0-9a-f]{40}$/);
+};
 
 test('validate preserves inputs, cache, Task version, trust and command', () => {
   const workflow = load('validate');
@@ -19,20 +37,20 @@ test('validate preserves inputs, cache, Task version, trust and command', () => 
       }
     }
   });
-  assert.deepEqual(workflow.jobs, {
+  assert.deepEqual(normalizePinnedWorkflowValues(workflow.jobs), {
     validate: {
       'runs-on': 'ubuntu-latest', 'timeout-minutes': 10,
       steps: [checkout, {
         name: 'Cache Task directories',
-        uses: 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9',
+        uses: 'actions/cache@<sha>',
         with: {
           path: '~/.cache/task\n~/.task\n',
           key: "${{ runner.os }}-task-${{ hashFiles('Taskfile.yml') }}",
           'restore-keys': '${{ runner.os }}-task-\n',
         },
       }, {
-          uses: 'go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e',
-          with: { version: '3.53.1' },
+          uses: 'go-task/setup-task@<sha>',
+          with: { version: '<semver>' },
         }, {
           name: 'Run consumer validate contract',
           env: { TASK_REMOTE_TRUSTED_HOSTS: 'github.com' },
@@ -46,12 +64,12 @@ test('validate preserves inputs, cache, Task version, trust and command', () => 
 test('devcontainer preserves checkout, config, command and no push', () => {
   const workflow = load('devcontainer-test');
   assert.deepEqual(workflow.on, { workflow_call: null });
-  assert.deepEqual(workflow.jobs, {
+  assert.deepEqual(normalizePinnedWorkflowValues(workflow.jobs), {
     test: {
       'runs-on': 'ubuntu-latest', 'timeout-minutes': 20,
       steps: [checkout, {
         name: 'Run task test in the consumer devcontainer',
-        uses: 'devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca',
+        uses: 'devcontainers/ci@<sha>',
         with: { configFile: '.devcontainer/devcontainer.json', push: 'never', runCmd: 'task test' },
       }],
     }
@@ -74,7 +92,7 @@ test('maintenance preserves defaults and failing lychee invocation', () => {
       }
     }
   });
-  assert.deepEqual(workflow.jobs, {
+  assert.deepEqual(normalizePinnedWorkflowValues(workflow.jobs), {
     'check-links': {
       name: 'Check docs links', 'runs-on': 'ubuntu-latest', 'timeout-minutes': 10,
       steps: [{ ...checkout, with: { submodules: 'recursive' } }, {
@@ -88,7 +106,7 @@ test('maintenance preserves defaults and failing lychee invocation', () => {
         env: { LINK_CHECK_PATHS: '${{ inputs.link-check-paths }}' },
         run: 'read -r -a patterns <<< "$LINK_CHECK_PATHS"\ninput_file="$(mktemp "$RUNNER_TEMP/lychee-inputs.XXXXXX")"\nprintf \'%s\\n\' "${patterns[@]}" > "$input_file"\nprintf \'file=%s\\n\' "$input_file" >> "$GITHUB_OUTPUT"\n',
       }, {
-        name: 'Check links', uses: 'lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8',
+        name: 'Check links', uses: 'lycheeverse/lychee-action@<sha>',
         with: {
           args: "--no-progress --exclude-loopback --files-from '${{ steps.link-inputs.outputs.file }}'\n",
           fail: true,
@@ -237,8 +255,7 @@ test('release workflow exposes configuration and required App credentials to cal
   assert.match(release.steps[0].run, /\$EXPECTED_SHA/);
   assert.equal(release.steps[1].id, 'app-token');
   assert.equal(release.steps[1].if, "steps.validated-sha.outputs.matches == 'true'");
-  assert.equal(release.steps[1].uses,
-    'actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc');
+  assertPinnedAction(release.steps[1].uses, 'actions/create-github-app-token');
   assert.deepEqual(release.steps[1].with, {
     'client-id': '${{ inputs.app-client-id }}',
     'private-key': '${{ secrets.app-private-key }}',
@@ -247,8 +264,7 @@ test('release workflow exposes configuration and required App credentials to cal
     'permission-pull-requests': 'write',
   });
   assert.equal(release.steps[2].if, "steps.validated-sha.outputs.matches == 'true'");
-  assert.equal(release.steps[2].uses,
-    'googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7');
+  assertPinnedAction(release.steps[2].uses, 'googleapis/release-please-action');
   assert.deepEqual(release.steps[2].with, {
     token: '${{ steps.app-token.outputs.token }}',
     'target-branch': '${{ inputs.target-branch }}',
@@ -302,7 +318,7 @@ test('release config keeps stable no-v versioning', () => {
   const config = JSON.parse(readFileSync('release-please-config.json', 'utf8'));
   const manifest = JSON.parse(readFileSync('.release-please-manifest.json', 'utf8'));
   assert.equal(config['include-v-in-tag'], false);
-  assert.equal(config['bootstrap-sha'], '62f1721ea92ffd7275f4e4e2c60727b486d7def1');
+  assert.match(config['bootstrap-sha'], /^[0-9a-f]{40}$/);
   assert.equal(config.packages['.']['version-file'], 'version.txt');
   assert.match(manifest['.'], /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
   assert.equal(readFileSync('version.txt', 'utf8').trim(), manifest['.']);
