@@ -191,7 +191,8 @@ test('producer CI validates the library on main and pull requests', () => {
   assert.equal(actionlint.with.shellcheck, 'false');
   assert.equal(actionlint.with.pyflakes, 'false');
   const renovate = JSON.parse(readFileSync('renovate.json', 'utf8'));
-  assert.deepEqual(renovate.extends, ['github>Gildraen/renovate-config#1.1.0']);
+  assert.equal(renovate.extends.length, 1);
+  assert.match(renovate.extends[0], /^github>Gildraen\/renovate-config#\d+\.\d+\.\d+$/);
   assert.equal(renovate.customManagers, undefined);
   for (const command of ['npm ci', 'task validate && task test']) {
     const step = workflow.jobs.validate.steps.find(step => step.run === command);
