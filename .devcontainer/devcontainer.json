@@ -10,7 +10,7 @@
     "vscode": {
       "settings": {
         "chat.agentFilesLocations": {
-          ".agents/agents": true
+          "/opt/dx/agents": true
         },
         "chat.agentSkillsLocations": {
           ".agents/skills": true
