@@ -13,7 +13,7 @@
           ".agents/agents": true
         },
         "chat.agentSkillsLocations": {
-          ".agents/skills": true
+          "/opt/dx/skills": true
         }
       }
     }
