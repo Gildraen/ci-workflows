@@ -44,6 +44,8 @@ including `AGENTS.md`; callers can override the paths and excludes.
 
 ## Local Checks
 
+The devcontainer provides the DX tools and runs `npm ci` on creation.
+
 Requirements: Bash, Node.js with `node:test`, npm, Go Task `3.53.1` or later. Install
 dependencies with `npm ci`, then run:
 

@@ -1,0 +1,21 @@
+{
+  "name": "ci-workflows",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/gildraen/dx-dev-feature/developer-setup:1.8.0": {}
+  },
+  "postCreateCommand": "npm ci",
+  "remoteUser": "vscode",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "chat.agentFilesLocations": {
+          ".agents/agents": true
+        },
+        "chat.agentSkillsLocations": {
+          ".agents/skills": true
+        }
+      }
+    }
+  }
+}
