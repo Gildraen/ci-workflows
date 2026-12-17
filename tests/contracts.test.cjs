@@ -334,3 +334,12 @@ test('release config keeps stable no-v versioning', () => {
   assert.match(manifest['.'], /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
   assert.equal(readFileSync('version.txt', 'utf8').trim(), manifest['.']);
 });
+
+test('Copilot enables the pinned DX skills plugin', () => {
+  const settings = JSON.parse(readFileSync('.github/copilot/settings.json', 'utf8'));
+  const marketplace = settings.extraKnownMarketplaces['dx-agents'];
+  assert.equal(marketplace.source.source, 'github');
+  assert.equal(marketplace.source.repo, 'Gildraen/dx-agents');
+  assert.match(marketplace.source.ref, /^[0-9a-f]{40}$/);
+  assert.deepEqual(settings.enabledPlugins, { 'dx-agents@dx-agents': true });
+});

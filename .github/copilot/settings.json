@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "dx-agents": {
+      "source": {
+        "source": "github",
+        "repo": "Gildraen/dx-agents",
+        "ref": "20b136933019a9b8474e28aa22b6e2bc02b6a666"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "dx-agents@dx-agents": true
+  }
+}
