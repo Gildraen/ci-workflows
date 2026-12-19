@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/Gildraen/ci-workflows/compare/0.2.0...0.3.0) (2026-12-19)
+
+
+### Features
+
+* add development container ([#33](https://github.com/Gildraen/ci-workflows/issues/33)) ([8d97f41](https://github.com/Gildraen/ci-workflows/commit/8d97f41311472c6253582f609d2d45d9159f9282))
+* **copilot:** enable DX skills plugin ([#38](https://github.com/Gildraen/ci-workflows/issues/38)) ([68b0301](https://github.com/Gildraen/ci-workflows/commit/68b0301795236d91542aebd738938b63903f2fa9))
+
 ## [0.2.0](https://github.com/Gildraen/ci-workflows/compare/0.1.0...0.2.0) (2026-11-21)
 
 
